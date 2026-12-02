@@ -323,3 +323,19 @@ Five wrong passwords lock an account for 15 minutes; it unlocks by itself. The
 `storage/claims/` holds encrypted files that exist nowhere else. It must be in the
 nightly file backup with `storage/certificates/`, and it is unreadable without
 `SETTINGS_ENCRYPTION_KEY` — keep the key safe separately.
+
+## 8. Moving policies to another account
+
+When a sales rep sells under his own login instead of the agency's, move the policies with `scripts/transferPolicies.js` (run from `backend/`, after a database backup). It changes only `cases.created_by`; policy, certificate and invoice numbers, amounts, payment status and certificates stay the same. Sales, Reconciliation, commissions and the agency invoice then follow the new owner.
+
+```bash
+node scripts/transferPolicies.js --find="Pierre Moussa"          # look up account ids
+node scripts/transferPolicies.js --find="DJAKPA"
+node scripts/transferPolicies.js --from=<rep id> --to=<agency id> --month=2026-12            # dry run
+node scripts/transferPolicies.js --from=<rep id> --to=<agency id> --month=2026-12 --expect=69 --apply
+```
+
+- Selection: `--month=YYYY-MM` (same rule as Reconciliation), `--from-date/--to-date`, `--policies=AA-…,AA-…`, or `--all`.
+- `--apply` refuses unless `--expect` equals the selected count. All or nothing, in one transaction.
+- A backup is written to `storage/transfers/transfer-<time>.json`, and the move is logged in the activity log (`policies.transfer`).
+- Undo: `node scripts/transferPolicies.js --undo=storage/transfers/<file>.json` (dry run), then add `--apply`.
